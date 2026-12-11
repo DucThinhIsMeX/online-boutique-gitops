@@ -73,5 +73,5 @@ variable "node_min_size" {
 variable "node_max_size" {
   description = "Maximum number of EKS worker nodes"
   type        = number
-  default     = 5
+  default     = 4
 }

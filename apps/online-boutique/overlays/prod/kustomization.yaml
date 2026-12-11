@@ -7,6 +7,9 @@ resources:
   - namespace.yaml
   - ../../base
 
+patches:
+  - path: frontend-lb-patch.yaml
+
 labels:
   - pairs:
       environment: prod

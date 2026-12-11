@@ -27,6 +27,7 @@ resource "aws_eks_node_group" "this" {
   node_role_arn   = var.lab_role_arn
   subnet_ids      = var.private_subnet_ids
 
+  ami_type       = "AL2023_x86_64_STANDARD"
   instance_types = var.node_instance_types
   capacity_type  = var.capacity_type
   disk_size      = var.node_disk_size
