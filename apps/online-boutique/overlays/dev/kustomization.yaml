@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: online-boutique-dev
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+labels:
+  - pairs:
+      environment: dev
+    includeSelectors: false
+
+images:
+  - name: online-boutique/adservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/adservice
+    newTag: latest
+  - name: online-boutique/cartservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/cartservice
+    newTag: latest
+  - name: online-boutique/checkoutservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/checkoutservice
+    newTag: latest
+  - name: online-boutique/currencyservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/currencyservice
+    newTag: latest
+  - name: online-boutique/emailservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/emailservice
+    newTag: latest
+  - name: online-boutique/frontend
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/frontend
+    newTag: latest
+  - name: online-boutique/loadgenerator
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/loadgenerator
+    newTag: latest
+  - name: online-boutique/paymentservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/paymentservice
+    newTag: latest
+  - name: online-boutique/productcatalogservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/productcatalogservice
+    newTag: latest
+  - name: online-boutique/recommendationservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/recommendationservice
+    newTag: latest
+  - name: online-boutique/shippingservice
+    newName: 302913438297.dkr.ecr.us-east-1.amazonaws.com/online-boutique/shippingservice
+    newTag: latest

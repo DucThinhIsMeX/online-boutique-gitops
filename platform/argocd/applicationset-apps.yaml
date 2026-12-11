@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: online-boutique-envs
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: online-boutique-dev
+            path: apps/online-boutique/overlays/dev
+          - env: prod
+            namespace: online-boutique
+            path: apps/online-boutique/overlays/prod
+  template:
+    metadata:
+      name: "online-boutique-{{env}}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: online-boutique
+      source:
+        repoURL: https://github.com/DucThinhIsMeX/online-boutique-gitops.git
+        targetRevision: main
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

@@ -1,0 +1,31 @@
+# Helm values for grafana/loki-stack
+# Collects container logs via Promtail and stores in Loki
+
+loki:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 300m
+      memory: 512Mi
+  config:
+    limits_config:
+      retention_period: 168h # 7 days
+
+promtail:
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+grafana:
+  enabled: false # Using Grafana bundled with kube-prometheus-stack
