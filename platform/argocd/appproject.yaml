@@ -7,6 +7,7 @@ spec:
   description: Online Boutique Microservices & Platform Components
   sourceRepos:
     - https://github.com/DucThinhIsMeX/online-boutique-gitops.git
+    - https://charts.k8sgpt.ai/
   destinations:
     - namespace: online-boutique
       server: https://kubernetes.default.svc
@@ -16,6 +17,8 @@ spec:
       server: https://kubernetes.default.svc
     - namespace: monitoring
       server: https://kubernetes.default.svc
+    - namespace: k8sgpt-operator-system
+      server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
@@ -23,6 +26,8 @@ spec:
       kind: ClusterRole
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
   namespaceResourceWhitelist:
     - group: "*"
       kind: "*"

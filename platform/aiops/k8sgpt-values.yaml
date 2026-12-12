@@ -1,0 +1,21 @@
+# Helm values for k8sgpt/k8sgpt-operator (https://charts.k8sgpt.ai/)
+# Tuned for AWS EKS nodes with lightweight resource footprint
+
+controllerManager:
+  manager:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+    args:
+      - --leader-elect
+      - --metrics-bind-address=:8080
+      - --health-probe-bind-address=:8081
+
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: kube-prometheus-stack

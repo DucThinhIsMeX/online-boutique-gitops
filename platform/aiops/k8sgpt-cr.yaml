@@ -1,0 +1,22 @@
+apiVersion: core.k8sgpt.ai/v1alpha1
+kind: K8sGPT
+metadata:
+  name: k8sgpt-eks-analyzer
+  namespace: k8sgpt-operator-system
+spec:
+  ai:
+    enabled: true
+    model: gemini-2.5-flash
+    backend: google
+    secret:
+      name: k8sgpt-secret
+      key: api-key
+    anonymize: true
+  noCache: false
+  filters:
+    - Pod
+    - Deployment
+    - Service
+    - Ingress
+    - PersistentVolumeClaim
+    - HorizontalPodAutoscaler
