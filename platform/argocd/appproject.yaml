@@ -6,7 +6,7 @@ metadata:
 spec:
   description: Online Boutique Microservices & Platform Components
   sourceRepos:
-    - https://github.com/ducthinhahihi/online-boutique-gitops.git
+    - https://github.com/DucThinhIsMeX/online-boutique-gitops.git
   destinations:
     - namespace: online-boutique
       server: https://kubernetes.default.svc

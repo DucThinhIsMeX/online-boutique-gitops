@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROFILE="${1:-default}"
-REPO="${2:-ducthinhahihi/online-boutique-app}"
+REPO="${2:-DucThinhIsMeX/online-boutique-app}"
 CREDENTIALS_FILE="${HOME}/.aws/credentials"
 
 command -v gh >/dev/null 2>&1 || { echo "ERROR: GitHub CLI (gh) is required."; exit 1; }

@@ -1,6 +1,6 @@
 param(
     [string]$Profile = "default",
-    [string]$Repo = "ducthinhahihi/online-boutique-app",
+    [string]$Repo = "DucThinhIsMeX/online-boutique-app",
     [string]$CredentialsFile = (Join-Path $env:USERPROFILE ".aws\credentials")
 )
 

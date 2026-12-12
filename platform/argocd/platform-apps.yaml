@@ -8,7 +8,7 @@ metadata:
 spec:
   project: online-boutique
   source:
-    repoURL: https://github.com/ducthinhahihi/online-boutique-gitops.git
+    repoURL: https://github.com/DucThinhIsMeX/online-boutique-gitops.git
     targetRevision: main
     path: platform/autoscaling
   destination:
@@ -31,7 +31,7 @@ metadata:
 spec:
   project: online-boutique
   source:
-    repoURL: https://github.com/ducthinhahihi/online-boutique-gitops.git
+    repoURL: https://github.com/DucThinhIsMeX/online-boutique-gitops.git
     targetRevision: main
     path: platform/security
   destination:
