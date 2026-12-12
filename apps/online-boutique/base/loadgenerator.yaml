@@ -63,6 +63,7 @@ spec:
             privileged: false
             readOnlyRootFilesystem: true
           image: online-boutique/loadgenerator:latest
+          imagePullPolicy: Always
           env:
             - name: FRONTEND_ADDR
               value: "frontend:80"

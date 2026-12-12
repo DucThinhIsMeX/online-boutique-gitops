@@ -29,6 +29,7 @@ spec:
             privileged: false
             readOnlyRootFilesystem: true
           image: online-boutique/shippingservice:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 50051
           env:

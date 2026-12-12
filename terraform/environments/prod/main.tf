@@ -22,10 +22,3 @@ module "eks" {
   node_min_size       = var.node_min_size
   node_max_size       = var.node_max_size
 }
-
-module "ecr" {
-  source = "../../modules/ecr"
-
-  ecr_namespace   = var.project_name
-  max_image_count = 5
-}

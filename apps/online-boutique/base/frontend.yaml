@@ -29,6 +29,7 @@ spec:
             privileged: false
             readOnlyRootFilesystem: true
           image: online-boutique/frontend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           readinessProbe:

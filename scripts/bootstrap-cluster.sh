@@ -14,39 +14,43 @@ done
 echo "==> Reading Terraform outputs from ${PROD_TF_DIR}..."
 cd "${PROD_TF_DIR}"
 CLUSTER_NAME="${CLUSTER_NAME:-$(terraform output -raw eks_cluster_name)}"
-VPC_ID="${VPC_ID:-$(terraform output -raw vpc_id)}"
 
 echo "==> Updating kubeconfig for EKS cluster: ${CLUSTER_NAME} (${AWS_REGION})..."
 aws eks update-kubeconfig --region "${AWS_REGION}" --name "${CLUSTER_NAME}"
 
+echo "==> Ensuring IMDSv2 hop limit=2 on EKS worker nodes for aws-ebs-csi-driver (LabRole)..."
+INSTANCE_IDS=$(aws ec2 describe-instances \
+  --region "${AWS_REGION}" \
+  --filters "Name=tag:eks:cluster-name,Values=${CLUSTER_NAME}" "Name=instance-state-name,Values=running" \
+  --query "Reservations[].Instances[].InstanceId" \
+  --output text)
+for id in ${INSTANCE_IDS}; do
+  aws ec2 modify-instance-metadata-options \
+    --region "${AWS_REGION}" \
+    --instance-id "${id}" \
+    --http-put-response-hop-limit 2 \
+    --http-tokens required >/dev/null
+done
+kubectl rollout restart deployment/ebs-csi-controller -n kube-system || true
+kubectl rollout status deployment/ebs-csi-controller -n kube-system --timeout=120s || true
+
 echo "==> Adding Helm repositories..."
-helm repo add eks https://aws.github.io/eks-charts
 helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
 helm repo add argo https://argoproj.github.io/argo-helm
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo add grafana https://grafana.github.io/helm-charts
 helm repo update
 
-echo "==> Installing AWS Load Balancer Controller (using EC2 Node LabRole)..."
-helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
-  --namespace kube-system \
-  --set clusterName="${CLUSTER_NAME}" \
-  --set region="${AWS_REGION}" \
-  --set vpcId="${VPC_ID}" \
-  --set serviceAccount.create=true \
-  --set serviceAccount.name=aws-load-balancer-controller \
-  --wait
-
 echo "==> Installing Metrics Server (required for HPA)..."
 helm upgrade --install metrics-server metrics-server/metrics-server \
   --namespace kube-system \
   --wait
 
-echo "==> Installing ArgoCD..."
+echo "==> Installing ArgoCD (LoadBalancer)..."
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 helm upgrade --install argocd argo/argo-cd \
   --namespace argocd \
-  --set server.service.type=ClusterIP \
+  --set server.service.type=LoadBalancer \
   --wait
 
 echo "==> Installing Monitoring Stack (kube-prometheus-stack & loki-stack)..."
@@ -68,14 +72,14 @@ echo ""
 echo "==========================================================================="
 echo "Cluster bootstrap completed!"
 echo ""
-echo "ArgoCD UI (port-forward):"
-echo "  kubectl port-forward svc/argocd-server -n argocd 8080:443"
+echo "ArgoCD UI URL:"
+echo "  kubectl get svc argocd-server -n argocd"
 echo "ArgoCD initial admin password:"
 echo "  kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d && echo"
 echo ""
+echo "Online Boutique Frontend URL:"
+echo "  kubectl get svc frontend -n online-boutique"
+echo ""
 echo "Grafana UI (port-forward):"
 echo "  kubectl port-forward svc/prometheus-grafana -n monitoring 3000:80"
-echo ""
-echo "Frontend ALB URL (wait 1-2 mins for ALB provisioning):"
-echo "  kubectl get ingress -n online-boutique"
 echo "==========================================================================="

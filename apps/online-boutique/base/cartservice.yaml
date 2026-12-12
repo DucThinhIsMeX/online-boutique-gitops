@@ -30,6 +30,7 @@ spec:
             privileged: false
             readOnlyRootFilesystem: true
           image: online-boutique/cartservice:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 7070
           env:

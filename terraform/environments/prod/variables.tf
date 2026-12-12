@@ -49,7 +49,7 @@ variable "lab_role_arn" {
 variable "node_instance_types" {
   description = "EKS Managed Node Group instance types"
   type        = list(string)
-  default     = ["t3.medium"]
+  default     = ["t3.large"]
 }
 
 variable "capacity_type" {
@@ -61,17 +61,17 @@ variable "capacity_type" {
 variable "node_desired_size" {
   description = "Desired number of EKS worker nodes"
   type        = number
-  default     = 3
+  default     = 4
 }
 
 variable "node_min_size" {
   description = "Minimum number of EKS worker nodes"
   type        = number
-  default     = 2
+  default     = 3
 }
 
 variable "node_max_size" {
   description = "Maximum number of EKS worker nodes"
   type        = number
-  default     = 4
+  default     = 6
 }

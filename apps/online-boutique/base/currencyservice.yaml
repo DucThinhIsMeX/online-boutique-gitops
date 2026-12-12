@@ -30,6 +30,7 @@ spec:
             privileged: false
             readOnlyRootFilesystem: true
           image: online-boutique/currencyservice:latest
+          imagePullPolicy: Always
           ports:
             - name: grpc
               containerPort: 7000
