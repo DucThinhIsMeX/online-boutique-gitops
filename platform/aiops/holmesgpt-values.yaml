@@ -1,0 +1,46 @@
+# Helm values for Robusta HolmesGPT (https://robusta-charts.storage.googleapis.com, chart: holmes)
+# Deployed alongside K8sGPT Operator in namespace k8sgpt-operator-system
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+additionalEnvVars:
+  - name: MODEL
+    value: "gemini/gemini-2.5-flash"
+  - name: GEMINI_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: holmesgpt-secret
+        key: api-key
+
+enableTelemetry: false
+
+# Service exposed inside cluster for Alertmanager Webhook & CLI/API queries
+service:
+  enabled: true
+  type: ClusterIP
+  port: 8080
+
+# Built-in multi-source investigation toolsets
+toolsets:
+  kubernetes/core:
+    enabled: true
+  prometheus/metrics:
+    enabled: true
+    config:
+      prometheus_url: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090"
+  loki/logs:
+    enabled: true
+    config:
+      loki_url: "http://loki.monitoring.svc.cluster.local:3100"
+
+# Alertmanager webhook receiver endpoint:
+# http://holmesgpt.k8sgpt-operator-system.svc.cluster.local:8080/api/alertmanager
+alertmanager:
+  enabled: true
+  url: "http://prometheus-alertmanager.monitoring.svc.cluster.local:9093"

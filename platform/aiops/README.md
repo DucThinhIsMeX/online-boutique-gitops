@@ -1,6 +1,11 @@
-# AIOps — K8sGPT Operator + Google Gemini (`gemini-2.5-flash`)
+# AIOps — Bộ đôi K8sGPT Operator + HolmesGPT (Google Gemini `gemini-2.5-flash`)
 
-Thư mục này cấu hình **K8sGPT Operator** chạy theo mô hình GitOps trên Amazon EKS để tự động phát hiện, ẩn danh hóa (`anonymize: true`) và phân tích nguyên nhân gốc rễ (Root Cause Analysis) các sự cố Kubernetes bằng **Google Gemini API**, đồng thời xuất metrics sang Prometheus/Grafana.
+Thư mục này triển khai đồng thời **2 công cụ AIOps bổ trợ nhau** theo chuẩn GitOps trên Amazon EKS:
+
+| Công cụ | Vai trò chính | Nguồn dữ liệu |
+| :--- | :--- | :--- |
+| **K8sGPT Operator** | Quét cấu hình cụm định kỳ (*Proactive Static/Config Analysis*) | Pod, Deployment, Service, Ingress, PVC, HPA |
+| **HolmesGPT** | Điều tra sự cố theo cảnh báo (*Alert-driven Multi-source RCA*) | Alertmanager + Prometheus Metrics + Loki Logs + Kubernetes Events |
 
 ---
 
@@ -8,46 +13,78 @@ Thư mục này cấu hình **K8sGPT Operator** chạy theo mô hình GitOps tr�
 
 | File | Mục đích |
 | :--- | :--- |
-| `k8sgpt-values.yaml` | Helm values cho `k8sgpt/k8sgpt-operator` (requests `50m/128Mi`, limits `200m/256Mi`, bật `ServiceMonitor` cho `kube-prometheus-stack`) |
+| `k8sgpt-values.yaml` | Helm values cho `k8sgpt/k8sgpt-operator` (requests `50m/128Mi`, limits `200m/256Mi`, bật `ServiceMonitor`) |
 | `k8sgpt-cr.yaml` | Custom Resource `K8sGPT` (`k8sgpt-eks-analyzer`) dùng backend `google`, model `gemini-2.5-flash`, `anonymize: true` |
-| `secret-template.yaml` | Template tham khảo cấu trúc Secret `k8sgpt-secret` (tuyệt đối không lưu API Key thật trong Git) |
+| `holmesgpt-values.yaml` | Helm values cho Robusta `holmes` (requests `50m/128Mi`, limits `250m/256Mi`, toolsets `kubernetes/core`, `prometheus/metrics`, `loki/logs`, Alertmanager webhook) |
+| `secret-template.yaml` | Template tham khảo cấu trúc Secret (tuyệt đối không lưu API Key thật trong Git) |
 
 ---
 
 ## 2. Tạo Secret chứa Google Gemini API Key (Chạy trên terminal)
 
 > [!CAUTION]
-> Không bao giờ commit API Key thật lên Git. Luôn tạo Secret trực tiếp qua `kubectl` trước khi sync `k8sgpt-cr.yaml`.
+> Không bao giờ commit API Key thật lên Git. Luôn tạo Secret trực tiếp qua `kubectl`.
 
 ```bash
 kubectl create namespace k8sgpt-operator-system --dry-run=client -o yaml | kubectl apply -f -
 
+# Secret cho K8sGPT Operator
 kubectl create secret generic k8sgpt-secret \
+  --from-literal=api-key="<GEMINI_API_KEY>" \
+  -n k8sgpt-operator-system
+
+# Secret cho HolmesGPT
+kubectl create secret generic holmesgpt-secret \
   --from-literal=api-key="<GEMINI_API_KEY>" \
   -n k8sgpt-operator-system
 ```
 
 ---
 
-## 3. Kiểm thử AIOps (Fault Injection Test)
+## 3. Tích hợp Alertmanager Webhook cho HolmesGPT
 
-Tạo một Pod cố tình sai tên Docker image để kích hoạt lỗi `ImagePullBackOff`:
+Trong cấu hình `Alertmanager` (`kube-prometheus-stack`), thêm receiver trỏ về service của HolmesGPT trong cụm để tự động điều tra khi có cảnh báo (`KubePodCrashLooping`, `TargetDown`, `HighCPU`):
 
+```yaml
+receivers:
+  - name: "holmesgpt-webhook"
+    webhook_configs:
+      - url: "http://holmesgpt.k8sgpt-operator-system.svc.cluster.local:8080/api/alertmanager"
+        send_resolved: false
+```
+
+---
+
+## 4. Kiểm thử Bộ đôi AIOps
+
+### 4.1. Kiểm thử K8sGPT Operator (Fault Injection Test)
 ```bash
 kubectl run aiops-fault-test \
   --image=ducthinhahihi/sai-ten-image:v1 \
   -n online-boutique
-```
 
-Đợi khoảng 15–30 giây để K8sGPT Operator quét sự cố và gọi Google Gemini API, sau đó xem kết quả chẩn đoán:
-
-```bash
-kubectl get results -n k8sgpt-operator-system
+# Đợi 15-30s rồi xem kết quả chẩn đoán
 kubectl get results -n k8sgpt-operator-system -o yaml
+
+# Dọn dẹp
+kubectl delete pod aiops-fault-test -n online-boutique
 ```
 
-Dọn dẹp Pod kiểm thử sau khi xác nhận kết quả:
+### 4.2. Kiểm thử HolmesGPT (Truy vấn đa nguồn Metrics + Logs)
+Port-forward tới API của HolmesGPT và gửi câu hỏi điều tra sự cố:
 
 ```bash
-kubectl delete pod aiops-fault-test -n online-boutique
+kubectl port-forward svc/holmesgpt -n k8sgpt-operator-system 8080:8080
+
+curl -X POST http://localhost:8080/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ask": "Tại sao service checkoutservice bị tăng độ trễ hoặc restart?"
+  }'
+```
+Hoặc dùng HolmesGPT CLI trực tiếp từ máy trạm:
+```bash
+export GEMINI_API_KEY="<GEMINI_API_KEY>"
+holmes ask "Tại sao service checkoutservice bị tăng độ trễ hoặc restart?" \
+  --model="gemini/gemini-2.5-flash"
 ```

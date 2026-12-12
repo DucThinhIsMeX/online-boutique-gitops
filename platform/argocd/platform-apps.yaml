@@ -103,3 +103,35 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: holmesgpt
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: online-boutique
+  sources:
+    - repoURL: https://robusta-charts.storage.googleapis.com
+      chart: holmes
+      targetRevision: "*"
+      helm:
+        releaseName: holmesgpt
+        valueFiles:
+          - $values/platform/aiops/holmesgpt-values.yaml
+    - repoURL: https://github.com/DucThinhIsMeX/online-boutique-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: k8sgpt-operator-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
