@@ -11,7 +11,7 @@ resources:
 
 additionalEnvVars:
   - name: MODEL
-    value: "gemini/gemini-2.5-flash"
+    value: "gemini/gemini-3.5-flash-lite"
   - name: GEMINI_API_KEY
     valueFrom:
       secretKeyRef:

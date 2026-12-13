@@ -36,12 +36,9 @@ grafana:
   persistence:
     enabled: true
     size: 5Gi
-  additionalDataSources:
-    - name: Loki
-      type: loki
-      url: http://loki:3100
-      access: proxy
-      isDefault: false
+  sidecar:
+    datasources:
+      defaultDatasourceEnabled: false
 
 alertmanager:
   alertmanagerSpec:
