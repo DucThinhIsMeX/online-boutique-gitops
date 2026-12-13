@@ -8,11 +8,18 @@ metadata:
     # and routed via Alertmanager rule K8sGPTIssuesDetected -> Telegram Chat ID 5760119993
     aiops.online-boutique.io/telegram-alert: "enabled"
 spec:
+  repository: ghcr.io/k8sgpt-ai/k8sgpt
+  version: latest
+  analysis:
+    interval: 2m
   ai:
     enabled: true
     model: gemini-3.5-flash-lite
     backend: google
     language: vietnamese
+    backOff:
+      enabled: true
+      maxRetries: 5
     secret:
       name: k8sgpt-secret
       key: api-key

@@ -30,6 +30,10 @@ additionalEnvVars:
 
 enableTelemetry: false
 
+# Internal ClusterIP-only service: disable auto-generated random apiKey so ArgoCD syncs never drift
+apiAuth:
+  enabled: false
+
 # Built-in multi-source investigation toolsets
 toolsets:
   kubernetes/core:

@@ -83,10 +83,10 @@ data:
                 "ask": ask,
                 "additional_system_prompt": VIETNAMESE_SYSTEM_PROMPT,
             }).encode("utf-8")
-            headers = {
-                "Content-Type": "application/json",
-                "X-API-Key": os.environ["HOLMES_API_KEY"].strip(),
-            }
+            headers = {"Content-Type": "application/json"}
+            api_key = os.environ.get("HOLMES_API_KEY", "").strip()
+            if api_key:
+                headers["X-API-Key"] = api_key
             try:
                 req = urllib.request.Request(HOLMES_URL, data=payload, headers=headers, method="POST")
                 with urllib.request.urlopen(req, timeout=90) as resp:
@@ -166,6 +166,7 @@ spec:
                 secretKeyRef:
                   name: holmesgpt-holmes-api-auth
                   key: apiKey
+                  optional: true
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
