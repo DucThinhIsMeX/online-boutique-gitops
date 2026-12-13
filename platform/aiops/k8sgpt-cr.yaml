@@ -12,6 +12,7 @@ spec:
     enabled: true
     model: gemini-3.5-flash-lite
     backend: google
+    language: vietnamese
     secret:
       name: k8sgpt-secret
       key: api-key

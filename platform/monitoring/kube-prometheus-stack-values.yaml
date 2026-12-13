@@ -29,16 +29,16 @@ grafana:
   resources:
     requests:
       cpu: 100m
-      memory: 128Mi
+      memory: 256Mi
     limits:
       cpu: 250m
-      memory: 256Mi
+      memory: 512Mi
   persistence:
     enabled: true
     size: 5Gi
   sidecar:
     datasources:
-      defaultDatasourceEnabled: false
+      defaultDatasourceEnabled: true
 
 alertmanager:
   alertmanagerSpec:
@@ -71,7 +71,7 @@ alertmanager:
     receivers:
       - name: "holmesgpt-webhook"
         webhook_configs:
-          - url: "http://holmesgpt.k8sgpt-operator-system.svc.cluster.local:8080/api/alertmanager"
+          - url: "http://holmesgpt-telegram-bridge.k8sgpt-operator-system.svc.cluster.local:8080/api/alertmanager"
             send_resolved: false
       - name: "telegram-alerts"
         telegram_configs:
@@ -82,11 +82,11 @@ alertmanager:
             message: |
               {{ if eq .Status "firing" }}🚨 <b>CẢNH BÁO SỰ CỐ EKS</b>{{ else }}✅ <b>ĐÃ KHẮC PHỤC</b>{{ end }}
               {{- range .Alerts }}
-              <b>• Alert:</b> {{ .Labels.alertname }}
+              <b>• Cảnh báo:</b> {{ .Labels.alertname }}
               <b>• Mức độ:</b> {{ .Labels.severity }}
-              <b>• Namespace:</b> {{ .Labels.namespace | default "cluster" }}
-              <b>• Pod:</b> {{ .Labels.pod | default "N/A" }}
-              <b>• Mô tả:</b> {{ .Annotations.description | default .Annotations.summary }}
+              <b>• Namespace:</b> {{ if .Labels.namespace }}{{ .Labels.namespace }}{{ else }}cluster{{ end }}
+              <b>• Pod:</b> {{ if .Labels.pod }}{{ .Labels.pod }}{{ else }}N/A{{ end }}
+              <b>• Mô tả:</b> {{ if .Annotations.description }}{{ .Annotations.description }}{{ else }}{{ .Annotations.summary }}{{ end }}
               {{- end }}
 
 additionalPrometheusRulesMap:
@@ -102,6 +102,15 @@ additionalPrometheusRulesMap:
             annotations:
               summary: "K8sGPT phát hiện tài nguyên Kubernetes bị lỗi"
               description: "K8sGPT Operator ghi nhận {{ $value }} lỗi trong cụm EKS. Kiểm tra chi tiết bằng: kubectl get results -n k8sgpt-operator-system -o yaml"
+
+kubeControllerManager:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
 
 kubeStateMetrics:
   enabled: true

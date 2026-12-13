@@ -1,0 +1,218 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: holmesgpt-telegram-bridge-script
+  namespace: k8sgpt-operator-system
+data:
+  bridge.py: |
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import html
+    import json
+    import os
+    import threading
+    import time
+    import urllib.error
+    import urllib.request
+
+    HOLMES_URL = "http://holmesgpt-holmes.k8sgpt-operator-system.svc.cluster.local:80/api/chat"
+    IGNORED_ALERTS = {"Watchdog", "AlertmanagerFailedToSendAlerts", "AlertmanagerClusterFailedToSendAlerts"}
+    COOLDOWN_SECONDS = 900
+    _LOCK = threading.Lock()
+    _RECENT: dict[str, float] = {}
+
+    VIETNAMESE_SYSTEM_PROMPT = (
+        "Ban la chuyen gia SRE/DevOps. Hay tra loi 100% bang TIENG VIET tu nhien, ro rang, suc tich. "
+        "Trinh bay theo 3 muc: 1) Nguyen nhan goc re (RCA), 2) Bang chung tu Kubernetes Events / Metrics / Logs, "
+        "3) Cac buoc va lenh kubectl khac phuc cu the. Khong dai dong, khong dung cu phap bang Markdown phuc tap."
+    )
+
+
+    def _should_process(key: str) -> bool:
+        now = time.time()
+        with _LOCK:
+            last = _RECENT.get(key, 0.0)
+            if now - last < COOLDOWN_SECONDS:
+                return False
+            _RECENT[key] = now
+            return True
+
+
+    def _send_telegram(text_html: str) -> None:
+        bot_token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+        chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
+        payload = json.dumps({
+            "chat_id": chat_id,
+            "text": text_html,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            resp.read()
+
+
+    def _investigate_and_notify(alerts: list[dict]) -> None:
+        for alert in alerts:
+            if alert.get("status") != "firing":
+                continue
+            labels = alert.get("labels") or {}
+            annotations = alert.get("annotations") or {}
+            alertname = str(labels.get("alertname", "UnknownAlert"))
+            if alertname in IGNORED_ALERTS:
+                continue
+            namespace = str(labels.get("namespace", "online-boutique"))
+            pod = str(labels.get("pod", ""))
+            dedup_key = f"{alertname}:{namespace}:{pod}"
+            if not _should_process(dedup_key):
+                continue
+
+            summary = annotations.get("summary") or annotations.get("description") or ""
+            ask = (
+                f"Dieu tra canh bao '{alertname}' (severity={labels.get('severity', 'warning')}) "
+                f"tai namespace '{namespace}'"
+                + (f", pod '{pod}'" if pod else "")
+                + (f". Mo ta canh bao: {summary}. " if summary else ". ")
+                + "Hay kiem tra trang thai Pod, Kubernetes Events, metrics Prometheus va logs lien quan roi dua ra bao cao RCA va lenh kubectl khac phuc bang tieng Viet."
+            )
+            payload = json.dumps({
+                "ask": ask,
+                "additional_system_prompt": VIETNAMESE_SYSTEM_PROMPT,
+            }).encode("utf-8")
+            headers = {
+                "Content-Type": "application/json",
+                "X-API-Key": os.environ["HOLMES_API_KEY"].strip(),
+            }
+            try:
+                req = urllib.request.Request(HOLMES_URL, data=payload, headers=headers, method="POST")
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    result = json.loads(resp.read().decode("utf-8"))
+                analysis = str(result.get("analysis", "")).strip() or "Khong co ket qua phan tich."
+                if len(analysis) > 3300:
+                    analysis = analysis[:3300] + "\n... (da rut gon theo gioi han ky tu Telegram)"
+                target = f"{namespace}/{pod}" if pod else namespace
+                msg = (
+                    "🤖 <b>[HolmesGPT AI] Báo cáo Nguyên nhân Gốc rễ (RCA)</b>\n"
+                    f"• <b>Cảnh báo:</b> <code>{html.escape(alertname)}</code>\n"
+                    f"• <b>Phạm vi:</b> <code>{html.escape(target)}</code>\n\n"
+                    f"{html.escape(analysis)}"
+                )
+                _send_telegram(msg)
+                print(f"Sent HolmesGPT RCA to Telegram for {dedup_key}")
+            except Exception as exc:
+                print(f"Error investigating {dedup_key}: {exc}")
+
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path in ("/healthz", "/readyz"):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok")
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except json.JSONDecodeError:
+                self.send_response(400)
+                self.end_headers()
+                return
+
+            alerts = data.get("alerts") or []
+            threading.Thread(target=_investigate_and_notify, args=(alerts,), daemon=True).start()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"status":"accepted"}')
+
+
+    if __name__ == "__main__":
+        ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: holmesgpt-telegram-bridge
+  namespace: k8sgpt-operator-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: holmesgpt-telegram-bridge
+  template:
+    metadata:
+      labels:
+        app: holmesgpt-telegram-bridge
+    spec:
+      containers:
+        - name: bridge
+          image: python:3.11-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "-u", "/scripts/bridge.py"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HOLMES_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: holmesgpt-holmes-api-auth
+                  key: apiKey
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: telegram-bot-secret
+                  key: bot-token
+            - name: TELEGRAM_CHAT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: telegram-bot-secret
+                  key: chat-id
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: holmesgpt-telegram-bridge-script
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: holmesgpt-telegram-bridge
+  namespace: k8sgpt-operator-system
+spec:
+  selector:
+    app: holmesgpt-telegram-bridge
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

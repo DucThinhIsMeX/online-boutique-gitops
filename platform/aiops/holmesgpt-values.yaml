@@ -30,34 +30,35 @@ additionalEnvVars:
 
 enableTelemetry: false
 
-# Service exposed inside cluster for Alertmanager Webhook & CLI/API queries
-service:
-  enabled: true
-  type: ClusterIP
-  port: 8080
-
 # Built-in multi-source investigation toolsets
 toolsets:
   kubernetes/core:
+    enabled: true
+  kubernetes/logs:
     enabled: true
   prometheus/metrics:
     enabled: true
     config:
       prometheus_url: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090"
-  loki/logs:
+  grafana/loki:
     enabled: true
     config:
-      loki_url: "http://loki.monitoring.svc.cluster.local:3100"
-
-# Alertmanager integration & Telegram RCA destination
-alertmanager:
-  enabled: true
-  url: "http://prometheus-alertmanager.monitoring.svc.cluster.local:9093"
-
-destinations:
-  telegram:
+      api_url: "http://loki.monitoring.svc.cluster.local:3100"
+  skills:
     enabled: true
-    chat_id: "5760119993"
-    bot_token_secret:
-      name: telegram-bot-secret
-      key: bot-token
+
+# Custom system skill forcing natural Vietnamese Root Cause Analysis + kubectl remediation
+customSkills:
+  vietnamese-rca:
+    content: |
+      ---
+      name: vietnamese-rca
+      description: Hướng dẫn bắt buộc mọi báo cáo điều tra sự cố Kubernetes (RCA) của HolmesGPT phải được viết bằng tiếng Việt tự nhiên, súc tích và kèm lệnh kubectl khắc phục.
+      ---
+      ## Quy tắc phản hồi (Bắt buộc)
+      1. Trả lời **100% bằng tiếng Việt tự nhiên, mạch lạc, súc tích**.
+      2. Cấu trúc báo cáo gồm 3 phần rõ ràng:
+         - **Nguyên nhân gốc rễ (RCA):** Giải thích ngắn gọn vì sao xảy ra lỗi dựa trên dữ liệu thực tế.
+         - **Bằng chứng thu thập:** Tóm tắt Pod Status, Kubernetes Events, Metrics Prometheus hoặc Logs Loki liên quan.
+         - **Đề xuất khắc phục:** Đưa ra các bước xử lý và lệnh `kubectl` cụ thể.
+      3. Giữ nguyên tên Pod, Namespace, nhãn metric, mã lỗi (`ImagePullBackOff`, `CrashLoopBackOff`, `OOMKilled`) và lệnh `kubectl` trong cặp dấu code backtick.
