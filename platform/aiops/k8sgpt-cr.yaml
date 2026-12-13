@@ -15,7 +15,7 @@ spec:
     secret:
       name: k8sgpt-secret
       key: api-key
-    anonymize: true
+    anonymized: true
   noCache: false
   filters:
     - Pod
