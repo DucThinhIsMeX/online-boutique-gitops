@@ -17,7 +17,7 @@ images:
   newTag: latest
 - name: online-boutique/cartservice
   newName: ducthinhahihi/online-boutique-cartservice
-  newTag: latest
+  newTag: b7c3520e17030fc3acecb2034c2eb26f2b2a70c2
 - name: online-boutique/checkoutservice
   newName: ducthinhahihi/online-boutique-checkoutservice
   newTag: latest
