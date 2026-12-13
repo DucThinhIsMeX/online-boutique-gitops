@@ -93,7 +93,7 @@ spec:
     targetRevision: main
     path: platform/aiops
     directory:
-      include: "k8sgpt-cr.yaml"
+      include: "{k8sgpt-cr.yaml,telegram-secret.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: k8sgpt-operator-system

@@ -17,6 +17,16 @@ additionalEnvVars:
       secretKeyRef:
         name: holmesgpt-secret
         key: api-key
+  - name: TELEGRAM_BOT_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: telegram-bot-secret
+        key: bot-token
+  - name: TELEGRAM_CHAT_ID
+    valueFrom:
+      secretKeyRef:
+        name: telegram-bot-secret
+        key: chat-id
 
 enableTelemetry: false
 
@@ -39,8 +49,15 @@ toolsets:
     config:
       loki_url: "http://loki.monitoring.svc.cluster.local:3100"
 
-# Alertmanager webhook receiver endpoint:
-# http://holmesgpt.k8sgpt-operator-system.svc.cluster.local:8080/api/alertmanager
+# Alertmanager integration & Telegram RCA destination
 alertmanager:
   enabled: true
   url: "http://prometheus-alertmanager.monitoring.svc.cluster.local:9093"
+
+destinations:
+  telegram:
+    enabled: true
+    chat_id: "5760119993"
+    bot_token_secret:
+      name: telegram-bot-secret
+      key: bot-token

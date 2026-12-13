@@ -3,6 +3,10 @@ kind: K8sGPT
 metadata:
   name: k8sgpt-eks-analyzer
   namespace: k8sgpt-operator-system
+  annotations:
+    # K8sGPT metrics (k8sgpt_results_by_type) are scraped by Prometheus ServiceMonitor
+    # and routed via Alertmanager rule K8sGPTIssuesDetected -> Telegram Chat ID 5760119993
+    aiops.online-boutique.io/telegram-alert: "enabled"
 spec:
   ai:
     enabled: true
